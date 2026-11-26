@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./img/logo192.png">
+  <link rel="apple-touch-icon" href="./img/logo192.png">
+  <meta name="theme-color" content="#00a884">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Obrolan</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.1/dist/browser-image-compression.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-color: #efeae2;
+      color: #111b21;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    button {
+      border: none;
+    }
+
+    #msgContainer {
+      width: 100%;
+      max-width: 900px;
+      height: 100dvh;
+      background-color: #efeae2;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 6px 18px rgba(11, 20, 26, 0.05);
+    }
+
+    .msgHeader {
+      width: 100%;
+      background-color: #f0f2f5;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #e9edef;
+    }
+
+    .msgHeader h4 {
+      color: #485055;
+      font-size: 15px;
+    }
+
+    .msgHeader p {
+      font-size: 12px;
+      color: #667781;
+    }
+
+    .header-profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .profile-pic {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      background-color: #cbd5e1;
+    }
+
+    .profile-details {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      background-color: #efeae2;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 0);
+      background-size: 24px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .message {
+      max-width: 65%;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      position: relative;
+      word-wrap: break-word;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+    }
+
+    .message.sent {
+      align-self: flex-end;
+      background-color: #d9fdd3;
+      color: #111b21;
+      border-top-right-radius: 0;
+    }
+
+    .message.received {
+      align-self: flex-start;
+      background-color: #ffffff;
+      color: #111b21;
+      border-top-left-radius: 0;
+    }
+
+    .message-user {
+      font-size: 11px;
+      font-weight: bold;
+      color: #008069;
+    }
+
+    .message.sent .message-user {
+      color: #128c7e;
+    }
+
+    .reply-context {
+      background-color: rgba(0, 0, 0, 0.05);
+      border-left: 4px solid #00a884;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .reply-context .reply-user {
+      font-weight: bold;
+      color: #008069;
+    }
+
+    .message-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .message-time {
+      font-size: 10px;
+      color: #667781;
+    }
+
+    .action-btn {
+      background: none;
+      border: none;
+      color: #667781;
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .reply-preview {
+      background-color: #f0f2f5;
+      padding: 8px 16px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      border-left: 4px solid #00a884;
+      font-size: 13px;
+    }
+
+    .reply-preview.active {
+      display: flex;
+    }
+
+    .reply-preview-close {
+      cursor: pointer;
+      color: #667781;
+      font-size: 16px;
+      padding-left: 12px;
+    }
+
+    .chat-input-container {
+      background-color: #f0f2f5;
+      padding: 5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .chat-input-container input[type="text"] {
+      flex: 1;
+      background-color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      color: #111b21;
+      padding: 0 10px;
+      outline: none;
+      min-width: 0;
+      height: 32px;
+      line-height: 32px;
+    }
+
+    .chat-input-container button {
+      background: none;
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .chat-input-container button#send-btn {
+      background-color: #00a884;
+      width: 40px;
+      height: 32px;
+      border-radius: 20px;
+      justify-content: center;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .chat-input-container button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .error-screen {
+      display: none;
+      text-align: center;
+      padding: 20px;
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      max-width: 420px;
+      margin: 16px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .rotating-svg {
+      animation: spin 1s linear infinite;
+      width: 40px;
+      height: 40px;
+      fill: #485055;
+    }
+
+    .chat-loader {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="error-screen" class="error-screen">
+    <h2 style="color: #ea0038; margin-bottom: 10px;">Error</h2>
+    <p id="error-message" style="color: #667781;"></p>
+  </div>
+
+  <div id="msgContainer">
+    <div class="msgHeader">
+      <div class="header-profile">
+        <img id="profile-img" class="profile-pic" src="img/default.png" alt="Profil">
+        <div class="profile-info">
+          <h4 id="room-display"></h4>
+          <div class="profile-details">
+            <p id="user-display"></p>
+            <div id="user-logs-container" style="font-size: 11px; color: #667781; display: flex; align-items: center; gap: 6px;"></div>
+          </div>
+        </div>
+      </div>
+      <button type="button" onclick="requestNotificationPermission()" title="Aktifkan Notifikasi">
+        <svg id="notification-icon" style="width: 20px; height: 20px; fill: #54656f;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+          <path d="M320 64C302.3 64 288 78.3 288 96L288 99.2C215 114 160 178.6 160 256L160 277.7C160 325.8 143.6 372.5 113.6 410.1L103.8 422.3C98.7 428.6 96 436.4 96 444.5C96 464.1 111.9 480 131.5 480L508.4 480C528 480 543.9 464.1 543.9 444.5C543.9 436.4 541.2 428.6 536.1 422.3L526.3 410.1C496.4 372.5 480 325.8 480 277.7L480 256C480 178.6 425 114 352 99.2L352 96C352 78.3 337.7 64 320 64zM258 528C265.1 555.6 290.2 576 320 576C349.8 576 374.9 555.6 382 528L258 528z"/>
+        </svg>
+      </button>
+    </div>
+
+    <div id="chat-box" class="chat-box"></div>
+
+    <div id="reply-preview" class="reply-preview">
+      <div>
+        <span style="color: #00a884; font-weight: bold;" id="reply-user">User</span>
+        <div id="reply-text" style="color: #667781;">Pesan...</div>
+      </div>
+      <span class="reply-preview-close" onclick="cancelReply()">✕</span>
+    </div>
+
+    <form id="chat-form" class="chat-input-container">
+      <input type="file" id="media-input" accept="image/*,video/*" style="display: none;">
+      <button type="button" id="attach-btn" title="Kirim Gambar/Video" style="background: none; border: none; cursor: pointer; padding: 4px; display: flex; align-items: center;">
+        <svg style="width: 24px; height: 24px; fill: #54656f;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+          <path d="M304 112L192 112C183.2 112 176 119.2 176 128L176 512C176 520.8 183.2 528 192 528L448 528C456.8 528 464 520.8 464 512L464 272L376 272C336.2 272 304 239.8 304 200L304 112zM444.1 224L352 131.9L352 200C352 213.3 362.7 224 376 224L444.1 224zM128 128C128 92.7 156.7 64 192 64L325.5 64C342.5 64 358.8 70.7 370.8 82.7L493.3 205.3C505.3 217.3 512 233.6 512 250.6L512 512C512 547.3 483.3 576 448 576L192 576C156.7 576 128 547.3 128 512L128 128zM387.4 496L252.6 496C236.8 496 224 483.2 224 467.4C224 461 226.1 454.9 230 449.8L297.6 362.9C303 356 311.3 352 320 352C328.7 352 337 356 342.4 362.9L410 449.9C413.9 454.9 416 461.1 416 467.5C416 483.3 403.2 496.1 387.4 496.1zM240 288C257.7 288 272 302.3 272 320C272 337.7 257.7 352 240 352C222.3 352 208 337.7 208 320C208 302.3 222.3 288 240 288z"/>
+        </svg>
+      </button>
+      <input type="text" id="message-input" placeholder="Ketik pesan" autocomplete="off">
+
+      <button type="submit" id="send-btn">
+        <svg style="width: 15px; height: 15px; fill: #ffffff;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+          <path d="M568.4 37.7C578.2 34.2 589 36.7 596.4 44C603.8 51.3 606.2 62.2 602.7 72L424.7 568.9C419.7 582.8 406.6 592 391.9 592C377.7 592 364.9 583.4 359.6 570.3L295.4 412.3C290.9 401.3 292.9 388.7 300.6 379.7L395.1 267.3C400.2 261.2 399.8 252.3 394.2 246.7C388.6 241.1 379.6 240.7 373.6 245.8L261.2 340.1C252.1 347.7 239.6 349.7 228.6 345.3L70.1 280.8C57 275.5 48.4 262.7 48.4 248.5C48.4 233.8 57.6 220.7 71.5 215.7L568.4 37.7z"/>
+        </svg>
+      </button>
+    </form>
+  </div>
+
+  <script>
+    const PAGE_SIZE = 10;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    let su = urlParams.get("su");
+    let sa = urlParams.get("sa");
+    let vapid = urlParams.get("vapid");
+    let roomId = urlParams.get("r");
+    let user = urlParams.get("u");
+    const windowType = urlParams.get("wt");
+
+    const msgContainer = document.getElementById("msgContainer");
+    const errorScreen = document.getElementById("error-screen");
+    const errorMessage = document.getElementById("error-message");
+    const chatBox = document.getElementById("chat-box");
+    const chatForm = document.getElementById("chat-form");
+    const messageInput = document.getElementById("message-input");
+    const sendBtn = document.getElementById("send-btn");
+    const roomDisplay = document.getElementById("room-display");
+    const userDisplay = document.getElementById("user-display");
+    const userLogsContainer = document.getElementById("user-logs-container");
+    const replyPreview = document.getElementById("reply-preview");
+    const replyUser = document.getElementById("reply-user");
+    const replyText = document.getElementById("reply-text");
+    const attachBtn = document.getElementById("attach-btn");
+    const mediaInput = document.getElementById("media-input");
+    const profileImgEl = document.getElementById("profile-img");
+
+    if (windowType === "embed") {
+      document.querySelector(".msgHeader").style.display = "none";
+    }
+
+    if (su || sa || vapid || user || roomId) {
+      if (su) localStorage.setItem("pwa_su", su);
+      if (sa) localStorage.setItem("pwa_sa", sa);
+      if (vapid) localStorage.setItem("pwa_vapid", vapid);
+      if (user) localStorage.setItem("pwa_user", user);
+      if (roomId) localStorage.setItem("pwa_roomId", roomId);
+    } else {
+      su = localStorage.getItem("pwa_su");
+      sa = localStorage.getItem("pwa_sa");
+      vapid = localStorage.getItem("pwa_vapid");
+      user = localStorage.getItem("pwa_user");
+      roomId = localStorage.getItem("pwa_roomId");
+    }
+
+    function showError(msg) {
+      errorMessage.textContent = msg;
+      errorScreen.style.display = "block";
+      msgContainer.style.display = "none";
+    }
+
+    function isSafeUrl(url) {
+      if (!url) return false;
+      try {
+        const parsed = new URL(url, window.location.origin);
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        return false;
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    let supabaseClient = null;
+    let selectedReplyId = null;
+    let messagesCache = {};
+    let oldestMessageTime = null;
+    let hasMoreMessages = true;
+    let isLoadingMore = false;
+    let targetName = null;
+
+    if (roomId) {
+      roomDisplay.textContent = roomId;
+    }
+
+    async function detectTarget() {
+      const { data, error } = await supabaseClient
+        .from("messages")
+        .select("user_name")
+        .eq("room_id", roomId)
+        .order("created_at", { ascending: false })
+        .limit(30);
+
+      if (error || !data || data.length === 0) return;
+
+      const found = data.find((m) => m.user_name && m.user_name !== user);
+      if (found) {
+        targetName = found.user_name;
+        userDisplay.textContent = targetName;
+        const avatarSrc = targetName.length % 2 === 0 ? "img/user2.png" : "img/user1.png";
+        profileImgEl.src = avatarSrc;
+      }
+    }
+
+    async function logUserAccess() {
+      const { error } = await supabaseClient
+        .from("user_logs")
+        .upsert(
+          {
+            room_id: roomId,
+            user_name: user,
+            last_seen: new Date().toISOString(),
+          },
+          { onConflict: "room_id, user_name" }
+        );
+
+      if (error) {
+        console.error("Gagal mencatat log user:", error);
+      }
+    }
+
+    function formatLastSeen(dateString) {
+      const date = new Date(dateString);
+      if (Number.isNaN(date.getTime())) return "-";
+      const now = new Date();
+      const diffInMinutes = Math.floor((now - date) / 60000);
+      if (diffInMinutes < 1) return "Baru saja";
+      if (diffInMinutes < 60) return `${diffInMinutes} mnt lalu`;
+      return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    async function fetchUserLogs() {
+      const { data, error } = await supabaseClient
+        .from("user_logs")
+        .select("user_name, last_seen")
+        .eq("room_id", roomId);
+
+      if (error) {
+        console.error("Gagal memuat user logs:", error);
+        return;
+      }
+
+      userLogsContainer.innerHTML = "";
+      if (!targetName) {
+        userLogsContainer.innerHTML = `<span>Waiting...</span>`;
+        return;
+      }
+
+      const targetLog = (data || []).find((log) => log.user_name === targetName);
+      if (targetLog) {
+        const timeStr = formatLastSeen(targetLog.last_seen);
+        userLogsContainer.innerHTML = `
+          <svg style="width: 12px; height: 12px; fill: #667781; display: inline-block; vertical-align: middle;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+            <path d="M528 320C528 434.9 434.9 528 320 528C205.1 528 112 434.9 112 320C112 205.1 205.1 112 320 112C434.9 112 528 205.1 528 320zM64 320C64 461.4 178.6 576 320 576C461.4 576 576 461.4 576 320C576 178.6 461.4 64 320 64C178.6 64 64 178.6 64 320zM296 184L296 320C296 328 300 335.5 306.7 340L402.7 404C413.7 411.4 428.6 408.4 436 397.3C443.4 386.2 440.4 371.4 429.3 364L344 307.2L344 184C344 170.7 333.3 160 320 160C306.7 160 296 170.7 296 184z"/>
+          </svg>
+          <span>${escapeHtml(timeStr)}</span>
+        `;
+      } else {
+        userLogsContainer.innerHTML = `<span>Waiting...</span>`;
+      }
+    }
+
+    function createMessageElement(msg) {
+      const isSentByMe = msg.user_name === user;
+      const msgEl = document.createElement("div");
+      msgEl.className = `message ${isSentByMe ? "sent" : "received"}`;
+      msgEl.id = `msg-${msg.id}`;
+
+      const timeStr = new Date(msg.created_at).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+
+      let replyHTML = "";
+      if (msg.parent) {
+        const parentPreview = msg.parent.content || "[Lampiran]";
+        replyHTML = `
+          <div class="reply-context">
+            <span class="reply-user">${escapeHtml(msg.parent.user_name)}</span>
+            <div>${escapeHtml(parentPreview)}</div>
+          </div>
+        `;
+      }
+
+      let mediaHTML = "";
+      if (msg.file_url && isSafeUrl(msg.file_url)) {
+        const safeUrl = escapeHtml(msg.file_url);
+        if (msg.file_type === "image") {
+          mediaHTML = `<img src="${safeUrl}" alt="Lampiran gambar" style="max-width: 100%; border-radius: 6px; margin-top: 4px; cursor: pointer;" onclick="window.open('${safeUrl}', '_blank', 'noopener,noreferrer')">`;
+        } else if (msg.file_type === "video") {
+          mediaHTML = `<video src="${safeUrl}" controls style="max-width: 100%; border-radius: 6px; margin-top: 4px;"></video>`;
+        }
+      }
+
+      const deleteBtn = isSentByMe
+        ? `<button type="button" class="action-btn delete" onclick="deleteMessage(${Number(msg.id)})">Hapus</button>`
+        : "";
+
+      msgEl.innerHTML = `
+        <span class="message-user">${escapeHtml(msg.user_name)}</span>
+        ${replyHTML}
+        ${mediaHTML}
+        ${msg.content ? `<div>${escapeHtml(msg.content)}</div>` : ""}
+        <div class="message-footer">
+          <span class="message-time">${escapeHtml(timeStr)}</span>
+          <button type="button" class="action-btn" onclick="triggerReply(${Number(msg.id)})">Balas</button>
+          ${deleteBtn}
+        </div>
+      `;
+
+      return msgEl;
+    }
+
+    function renderMessage(msg, position = "bottom", referenceNode = null) {
+      if (!msg || msg.id === undefined || msg.id === null) return;
+      if (document.getElementById(`msg-${msg.id}`)) return;
+
+      messagesCache[msg.id] = msg;
+      const msgEl = createMessageElement(msg);
+
+      if (position === "top") {
+        chatBox.insertBefore(msgEl, referenceNode || chatBox.firstChild);
+      } else {
+        chatBox.appendChild(msgEl);
+      }
+    }
+
+    function scrollToBottom() {
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function fetchMessages() {
+      const { data, error } = await supabaseClient
+        .from("messages")
+        .select(`id, room_id, user_name, content, created_at, reply_to_id, file_url, file_type, parent:reply_to_id ( user_name, content )`)
+        .eq("room_id", roomId)
+        .order("created_at", { ascending: false })
+        .limit(PAGE_SIZE);
+
+      if (error) {
+        console.error("Gagal memuat pesan:", error);
+        return;
+      }
+
+      const rows = (data || []).slice().reverse();
+      chatBox.innerHTML = "";
+      messagesCache = {};
+      hasMoreMessages = (data || []).length === PAGE_SIZE;
+      oldestMessageTime = rows.length > 0 ? rows[0].created_at : null;
+
+      rows.forEach((msg) => {
+        renderMessage(msg, "bottom");
+      });
+
+      scrollToBottom();
+    }
+
+    async function loadMoreMessages() {
+      if (isLoadingMore || !hasMoreMessages || !oldestMessageTime) return;
+      isLoadingMore = true;
+
+      const previousHeight = chatBox.scrollHeight;
+
+      const { data, error } = await supabaseClient
+        .from("messages")
+        .select(`id, room_id, user_name, content, created_at, reply_to_id, file_url, file_type, parent:reply_to_id ( user_name, content )`)
+        .eq("room_id", roomId)
+        .lt("created_at", oldestMessageTime)
+        .order("created_at", { ascending: false })
+        .limit(PAGE_SIZE);
+
+      if (error) {
+        console.error("Gagal memuat pesan lama:", error);
+        isLoadingMore = false;
+        return;
+      }
+
+      if (data && data.length > 0) {
+        if (data.length < PAGE_SIZE) {
+          hasMoreMessages = false;
+        }
+        const rows = data.slice().reverse();
+        oldestMessageTime = rows[0].created_at;
+        const referenceNode = chatBox.firstChild;
+
+        rows.forEach((msg) => {
+          renderMessage(msg, "top", referenceNode);
+        });
+
+        const heightDiff = chatBox.scrollHeight - previousHeight;
+        chatBox.scrollTop = Math.max(0, heightDiff);
+      } else {
+        hasMoreMessages = false;
+      }
+
+      isLoadingMore = false;
+    }
+
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = messageInput.value.trim();
+      if (!text) return;
+
+      const payload = {
+        room_id: roomId,
+        user_name: user,
+        content: text,
+        reply_to_id: selectedReplyId,
+      };
+
+      sendBtn.disabled = true;
+      messageInput.value = "";
+      const previousReplyId = selectedReplyId;
+      cancelReply();
+
+      const { error } = await supabaseClient.from("messages").insert([payload]);
+      sendBtn.disabled = false;
+
+      if (error) {
+        console.error("Gagal mengirim pesan:", error);
+        messageInput.value = text;
+        selectedReplyId = previousReplyId;
+        alert("Gagal mengirim pesan: " + error.message);
+      } else {
+        await detectTarget();
+        await logUserAccess();
+      }
+    });
+
+    attachBtn.addEventListener("click", () => {
+      mediaInput.click();
+    });
+
+    mediaInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const isVideo = file.type.startsWith("video/");
+      const isImage = file.type.startsWith("image/");
+      if (!isVideo && !isImage) {
+        alert("Hanya file gambar atau video yang didukung.");
+        mediaInput.value = "";
+        return;
+      }
+
+      let fileToUpload = file;
+      attachBtn.disabled = true;
+
+      try {
+        if (isImage && typeof imageCompression === "function") {
+          try {
+            const options = {
+              maxSizeMB: 1,
+              maxWidthOrHeight: 1280,
+              useWebWorker: true,
+            };
+            fileToUpload = await imageCompression(file, options);
+          } catch (compErr) {
+            console.warn("Gagal kompresi gambar, menggunakan file asli:", compErr);
+          }
+        }
+
+        const fileExt = fileToUpload.name && fileToUpload.name.includes(".")
+          ? fileToUpload.name.split(".").pop()
+          : isVideo
+            ? "mp4"
+            : "jpg";
+        const fileName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${fileExt}`;
+        const filePath = `uploads/${fileName}`;
+
+        const { error: uploadError } = await supabaseClient.storage
+          .from("chat-files")
+          .upload(filePath, fileToUpload);
+
+        if (uploadError) {
+          throw uploadError;
+        }
+
+        const { data: publicURLData } = supabaseClient.storage
+          .from("chat-files")
+          .getPublicUrl(filePath);
+
+        const fileUrl = publicURLData?.publicUrl;
+        const fileType = isVideo ? "video" : "image";
+
+        const { error: insertError } = await supabaseClient.from("messages").insert([
+          {
+            room_id: roomId,
+            user_name: user,
+            content: "",
+            file_url: fileUrl,
+            file_type: fileType,
+            reply_to_id: selectedReplyId,
+          },
+        ]);
+
+        if (insertError) {
+          throw insertError;
+        }
+
+        cancelReply();
+        await detectTarget();
+        await logUserAccess();
+      } catch (err) {
+        console.error("Gagal upload media:", err);
+        alert("Gagal mengirim media: " + (err.message || err));
+      } finally {
+        mediaInput.value = "";
+        attachBtn.disabled = false;
+      }
+    });
+
+    function removeMessageFromView(deletedId) {
+      if (deletedId === undefined || deletedId === null) return;
+      const key = String(deletedId);
+      const deletedEl = document.getElementById(`msg-${key}`);
+      if (deletedEl) deletedEl.remove();
+      delete messagesCache[key];
+
+      if (String(selectedReplyId) === key) {
+        cancelReply();
+      }
+    }
+
+    async function deleteMessage(msgId) {
+      const { error } = await supabaseClient
+        .from("messages")
+        .delete()
+        .eq("id", msgId)
+        .eq("user_name", user);
+
+      if (error) {
+        console.error("Gagal menghapus pesan:", error);
+        alert("Gagal menghapus pesan: " + error.message);
+        return;
+      }
+
+      removeMessageFromView(msgId);
+    }
+
+    function triggerReply(id) {
+      const msg = messagesCache[id];
+      if (!msg) return;
+      selectedReplyId = id;
+      replyUser.textContent = msg.user_name;
+      if (msg.content) {
+        replyText.textContent = msg.content;
+      } else if (msg.file_type === "image") {
+        replyText.textContent = "[Gambar]";
+      } else if (msg.file_type === "video") {
+        replyText.textContent = "[Video]";
+      } else {
+        replyText.textContent = "[Lampiran]";
+      }
+      replyPreview.classList.add("active");
+      messageInput.focus();
+    }
+
+    function cancelReply() {
+      selectedReplyId = null;
+      replyPreview.classList.remove("active");
+    }
+
+    async function syncNotificationIconState() {
+      const iconEl = document.getElementById("notification-icon");
+      if (!iconEl || !("Notification" in window)) return;
+
+      if (
+        Notification.permission === "granted" &&
+        "serviceWorker" in navigator &&
+        "PushManager" in window
+      ) {
+        try {
+          const registration = await navigator.serviceWorker.getRegistration();
+          if (!registration) return;
+          const subscription = await registration.pushManager.getSubscription();
+          if (subscription) {
+            iconEl.style.fill = "#ffd53d";
+          }
+        } catch (err) {
+          console.warn("Gagal memeriksa status push subscription:", err);
+        }
+      }
+    }
+
+    function subscribeRealtime() {
+      supabaseClient
+        .channel(`room_realtime_${roomId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "messages",
+            filter: `room_id=eq.${roomId}`,
+          },
+          async (payload) => {
+            if (!payload?.new || document.getElementById(`msg-${payload.new.id}`)) {
+              return;
+            }
+
+            await detectTarget();
+
+            let msgToRender = payload.new;
+            if (payload.new.reply_to_id) {
+              const { data: fullMsg } = await supabaseClient
+                .from("messages")
+                .select(`id, room_id, user_name, content, created_at, reply_to_id, file_url, file_type, parent:reply_to_id ( user_name, content )`)
+                .eq("id", payload.new.id)
+                .single();
+              if (fullMsg) {
+                msgToRender = fullMsg;
+              }
+            }
+
+            renderMessage(msgToRender, "bottom");
+            scrollToBottom();
+          }
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "DELETE",
+            schema: "public",
+            table: "messages",
+          },
+          (payload) => {
+            const deletedId = payload?.old?.id;
+            removeMessageFromView(deletedId);
+          }
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "user_logs",
+            filter: `room_id=eq.${roomId}`,
+          },
+          async () => {
+            await fetchUserLogs();
+          }
+        )
+        .subscribe();
+    }
+
+    async function init() {
+      if (!su || !sa || !roomId || !user) {
+        showError("Parameter konfigurasi tidak lengkap (su, sa, r, u).");
+        return;
+      }
+
+      const supabaseURL = `https://${su}.supabase.co`;
+      supabaseClient = window.supabase.createClient(supabaseURL, sa);
+
+      const { data: rooms, error } = await supabaseClient
+        .from("rooms")
+        .select("id")
+        .eq("id", roomId);
+
+      if (error || !rooms || rooms.length === 0) {
+        showError("Room not found");
+        return;
+      }
+
+      chatBox.innerHTML = `
+        <div class="chat-loader">
+          <svg class="rotating-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+            <path d="M272 112C272 85.5 293.5 64 320 64C346.5 64 368 85.5 368 112C368 138.5 346.5 160 320 160C293.5 160 272 138.5 272 112zM272 528C272 501.5 293.5 480 320 480C346.5 480 368 501.5 368 528C368 554.5 346.5 576 320 576C293.5 576 272 554.5 272 528zM112 272C138.5 272 160 293.5 160 320C160 346.5 138.5 368 112 368C85.5 368 64 346.5 64 320C64 293.5 85.5 272 112 272zM480 320C480 293.5 501.5 272 528 272C554.5 272 576 293.5 576 320C576 346.5 554.5 368 528 368C501.5 368 480 346.5 480 320zM139 433.1C157.8 414.3 188.1 414.3 206.9 433.1C225.7 451.9 225.7 482.2 206.9 501C188.1 519.8 157.8 519.8 139 501C120.2 482.2 120.2 451.9 139 433.1zM139 139C157.8 120.2 188.1 120.2 206.9 139C225.7 157.8 225.7 188.1 206.9 206.9C188.1 225.7 157.8 225.7 139 206.9C120.2 188.1 120.2 157.8 139 139zM501 433.1C519.8 451.9 519.8 482.2 501 501C482.2 519.8 451.9 519.8 433.1 501C414.3 482.2 414.3 451.9 433.1 433.1C451.9 414.3 482.2 414.3 501 433.1z"/>
+          </svg>
+        </div>
+      `;
+
+      await detectTarget();
+      await logUserAccess();
+      await fetchMessages();
+      await fetchUserLogs();
+      await syncNotificationIconState();
+      subscribeRealtime();
+
+      chatBox.addEventListener("scroll", () => {
+        if (chatBox.scrollTop <= 1) {
+          loadMoreMessages();
+        }
+      });
+    }
+
+    init();
+
+    if ("serviceWorker" in navigator && "PushManager" in window) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker
+          .register("./sw.js")
+          .then(async (reg) => {
+            console.log("Service Worker berhasil didaftarkan scope:", reg.scope);
+            await syncNotificationIconState();
+          })
+          .catch((err) => {
+            console.error(err);
+          });
+      });
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    async function requestNotificationPermission() {
+      if (!("Notification" in window)) {
+        alert("Notification is not supported");
+        return;
+      }
+      if (!vapid) {
+        alert("VAPID key belum tersedia");
+        return;
+      }
+      if (!supabaseClient) {
+        alert("Klien belum siap");
+        return;
+      }
+
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission === "granted") {
+          const registration = await navigator.serviceWorker.ready;
+          const subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(vapid),
+          });
+
+          const { error } = await supabaseClient
+            .from("push_subscriptions")
+            .insert([{ user_id: user, subscription }]);
+
+          if (error) {
+            alert(error.message);
+          } else {
+            alert("Notification granted");
+            document.getElementById("notification-icon").style.fill = "#ffd53d";
+          }
+        } else {
+          alert("Notification blocked");
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    ["click", "mousemove", "keydown", "touchstart"].forEach((eventType) => {
+      window.addEventListener(eventType, () => {
+        if (window.parent !== window) {
+          window.parent.postMessage("reset-timer", "*");
+        }
+      });
+    });
+  </script>
+</body>
+</html>
