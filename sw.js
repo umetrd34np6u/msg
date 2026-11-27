@@ -60,6 +60,32 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+// self.addEventListener('push', (event) => {
+//   let data = { title: 'title', body: 'body' };
+
+//   if (event.data) {
+//     try {
+//       data = event.data.json();
+//     } catch (e) {
+//       data.body = event.data.text();
+//     }
+//   }
+
+//   const options = {
+//     body: data.body,
+//     icon: './img/logo192.png',
+//     badge: './img/logo192.png',
+//     vibrate: [200, 100, 200],
+//     tag: 'link-notification',
+//     renotify: true,
+//     data: { url: data.url || './' }
+//   };
+
+//   event.waitUntil(
+//     self.registration.showNotification(data.title, options)
+//   );
+// });
+
 self.addEventListener('push', (event) => {
   let data = { title: 'title', body: 'body' };
 
@@ -71,18 +97,30 @@ self.addEventListener('push', (event) => {
     }
   }
 
-  const options = {
-    body: data.body,
-    icon: './img/logo192.png',
-    badge: './img/logo192.png',
-    vibrate: [200, 100, 200],
-    tag: 'link-notification',
-    renotify: true,
-    data: { url: data.url || './' }
-  };
+  const notificationTag = 'link-notification';
 
   event.waitUntil(
-    self.registration.showNotification(data.title, options)
+    self.registration.getNotifications({ tag: notificationTag }).then((activeNotifications) => {
+      const previousBodies = activeNotifications
+        .map((notif) => notif.body)
+        .filter(Boolean);
+
+      const combinedBody = [...previousBodies, data.body]
+        .filter(Boolean)
+        .join('\n');
+
+      const options = {
+        body: combinedBody,
+        icon: './img/logo192.png',
+        badge: './img/logo192.png',
+        vibrate: [200, 100, 200],
+        tag: notificationTag,
+        renotify: true,
+        data: { url: data.url || './' }
+      };
+
+      return self.registration.showNotification(data.title, options);
+    })
   );
 });
 
