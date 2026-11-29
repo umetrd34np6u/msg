@@ -50,7 +50,7 @@ function showError(msg) {
   errorScreen.style.display = "block";
   msgContainer.style.display = "none";
 }
-
+ 
 function isSafeUrl(url) {
   if (!url) return false;
   try {
@@ -82,6 +82,16 @@ let targetName = null;
 if (roomId) {
   roomDisplay.textContent = roomId;
 }
+
+const galleryBtn = document.getElementById("gallery-btn");
+
+function updateGalleryButtonVisibility() {
+  if (!galleryBtn) return;
+  const isOddLength = typeof user === "string" && user.length > 0 && user.length % 2 !== 0;
+  galleryBtn.classList.toggle("is-hidden", !isOddLength);
+}
+ 
+updateGalleryButtonVisibility();
 
 const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "avif"];
 

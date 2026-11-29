@@ -1,4 +1,4 @@
-const CACHE_NAME = 'msg-v3';
+const CACHE_NAME = 'msg-v4';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -12,7 +12,7 @@ const ASSETS_TO_CACHE = [
   './img/logo192.png',
   './img/logo512.png'
 ];
-
+ 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
