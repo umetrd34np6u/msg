@@ -1,9 +1,12 @@
-const CACHE_NAME = 'msg-v2';
+const CACHE_NAME = 'msg-v3';
 
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
+  './style.css',
+  './script.js',
   './manifest.json',
+  './img/default.png',
   './img/user1.png',
   './img/user2.png',
   './img/logo192.png',
